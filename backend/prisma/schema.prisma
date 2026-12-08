@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  email        String   @unique
+  phone        String
+  passwordHash String
+  logoUrl      String?
+  description  String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  events       Event[]
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  name         String   @default("Platform Admin")
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Event {
+  id                  String           @id @default(cuid())
+  orgId               String
+  org                 Organization     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name                String
+  slug                String           @unique
+  description         String           @default("")
+  category            String           @default("Conference")
+  startsAt            DateTime
+  endsAt              DateTime
+  venue               String           @default("")
+  format              String           @default("IN_PERSON")
+  organizerName       String
+  contactEmail        String
+  contactPhone        String           @default("")
+  bannerUrl           String?
+  logoUrl             String?
+  promoVideoUrl       String?
+  status              String           @default("DRAFT")
+  registrationOpen    Boolean          @default(true)
+  registrationStartAt DateTime?
+  registrationEndAt   DateTime?
+  maxRegistrations    Int              @default(100)
+  registrationCount   Int              @default(0)
+  theme               Json             @default("{}")
+  takenDown           Boolean          @default(false)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  sections            PageSection[]
+  fields              FormField[]
+  tickets             TicketCategory[]
+  registrations       Registration[]
+
+  @@index([orgId])
+  @@index([status])
+}
+
+model PageSection {
+  id        String  @id @default(cuid())
+  eventId   String
+  event     Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type      String
+  position  Int     @default(0)
+  title     String?
+  content   Json    @default("{}")
+  isVisible Boolean @default(true)
+
+  @@index([eventId, position])
+}
+
+model FormField {
+  id          String  @id @default(cuid())
+  eventId     String
+  event       Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  key         String
+  label       String
+  type        String
+  systemKey   String?
+  required    Boolean @default(false)
+  placeholder String?
+  helpText    String?
+  options     Json?
+  minLength   Int?
+  maxLength   Int?
+  minNumber   Int?
+  maxNumber   Int?
+  position    Int     @default(0)
+
+  @@unique([eventId, key])
+  @@index([eventId, position])
+}
+
+model TicketCategory {
+  id            String         @id @default(cuid())
+  eventId       String
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  quantity      Int
+  booked        Int            @default(0)
+  position      Int            @default(0)
+  createdAt     DateTime       @default(now())
+  registrations Registration[]
+
+  @@index([eventId, position])
+}
+
+model Registration {
+  id        String         @id @default(cuid())
+  eventId   String
+  event     Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketId  String
+  ticket    TicketCategory @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  code      String         @unique
+  name      String
+  email     String
+  phone     String?
+  answers   Json           @default("{}")
+  createdAt DateTime       @default(now())
+
+  @@unique([eventId, email])
+  @@index([eventId, createdAt])
+  @@index([eventId, ticketId])
+}
+
+model Upload {
+  id        String   @id @default(cuid())
+  mime      String
+  data      Bytes
+  size      Int
+  createdAt DateTime @default(now())
+}

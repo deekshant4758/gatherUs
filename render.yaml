@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: gatherus-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: GatherUs <onboarding@resend.dev>
+      - key: ADMIN_EMAIL
+        value: admin@gatherus.app
+      - key: ADMIN_PASSWORD
+        value: Admin@12345
