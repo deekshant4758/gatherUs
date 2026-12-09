@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   CalendarDays,
   Check,
@@ -20,18 +20,52 @@ export function PageContainer({ children, className }: { children: ReactNode; cl
   return <div className={cn("mx-auto w-full max-w-7xl px-5 py-8 md:px-8 lg:py-10", className)}>{children}</div>;
 }
 
-export function eventStatusBadge(event: { status: EventStatus; takenDown?: boolean; registrationOpen?: boolean }) {
+export type EventPhase = "upcoming" | "live" | "past" | "draft" | "cancelled";
+
+type EventTiming = {
+  status: EventStatus;
+  startsAt?: string | Date;
+  endsAt?: string | Date;
+};
+
+/**
+ * The single source of truth for where an event sits in its lifecycle. Lists,
+ * filters and badges all read from this so a published event that has ended is
+ * never counted as upcoming or labelled as simply "Published".
+ */
+export function eventPhase(event: EventTiming): EventPhase {
+  if (event.status === "DRAFT") return "draft";
+  if (event.status === "CANCELLED") return "cancelled";
+  const now = Date.now();
+  const endsAt = event.endsAt ? new Date(event.endsAt).getTime() : null;
+  if (endsAt !== null && !Number.isNaN(endsAt) && endsAt <= now) return "past";
+  const startsAt = event.startsAt ? new Date(event.startsAt).getTime() : null;
+  if (startsAt !== null && !Number.isNaN(startsAt) && startsAt <= now && (endsAt === null || endsAt > now)) {
+    return "live";
+  }
+  return "upcoming";
+}
+
+export function eventStatusBadge(event: EventTiming & { takenDown?: boolean; registrationOpen?: boolean }) {
   if (event.takenDown) return <Badge variant="destructive">Taken down</Badge>;
-  if (event.status === "PUBLISHED") {
+  const phase = eventPhase(event);
+  if (phase === "past") return <Badge variant="outline">Ended</Badge>;
+  if (phase === "cancelled") return <Badge variant="warning">Cancelled</Badge>;
+  if (phase === "draft") return <Badge variant="secondary">Draft</Badge>;
+  if (phase === "live") {
     return (
       <Badge variant="success">
-        <span className="size-1.5 rounded-full bg-emerald-500" />
-        Published
+        <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+        Live now
       </Badge>
     );
   }
-  if (event.status === "CANCELLED") return <Badge variant="outline">Cancelled</Badge>;
-  return <Badge variant="secondary">Draft</Badge>;
+  return (
+    <Badge variant="success">
+      <span className="size-1.5 rounded-full bg-emerald-500" />
+      Published
+    </Badge>
+  );
 }
 
 const EVENT_TABS = [
@@ -49,6 +83,9 @@ export function EventWorkspaceHeader({
   event: Pick<EventDetail, "id" | "name" | "status" | "takenDown" | "registrationOpen" | "slug" | "startsAt" | "endsAt">;
   showBack?: boolean;
 }) {
+  const location = useLocation();
+  const onOverview = location.pathname === `/dashboard/events/${event.id}`;
+
   return (
     <div className="border-b border-border bg-card/60">
       <div className="mx-auto w-full max-w-7xl px-5 pt-5 md:px-8">
@@ -80,12 +117,14 @@ export function EventWorkspaceHeader({
               <ExternalLink className="size-3.5" />
               Preview
             </Link>
-            <Link
-              to={`/dashboard/events/${event.id}`}
-              className={buttonClass({ variant: "outline", size: "sm" })}
-            >
-              Manage event
-            </Link>
+            {!onOverview ? (
+              <Link
+                to={`/dashboard/events/${event.id}`}
+                className={buttonClass({ variant: "outline", size: "sm" })}
+              >
+                Manage event
+              </Link>
+            ) : null}
           </div>
         </div>
 

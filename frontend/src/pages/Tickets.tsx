@@ -17,12 +17,14 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DatePicker,
   Field,
   Input,
   LoadingBlock,
   Switch,
+  TimeInput,
 } from "@/components/ui";
-import { EventWorkspaceHeader, PageContainer, eventStatusBadge } from "@/components/dashboard/common";
+import { EventWorkspaceHeader, PageContainer, eventPhase, eventStatusBadge } from "@/components/dashboard/common";
 import { EventHeaderSkeleton, EventRowSkeleton } from "@/components/dashboard/skeletons";
 
 type DraftTicket = {
@@ -33,6 +35,19 @@ type DraftTicket = {
   quantity: number;
   booked: number;
 };
+
+function datePart(value: string) {
+  return value.slice(0, 10);
+}
+
+function timePart(value: string) {
+  return value.slice(11, 16);
+}
+
+function joinDateTime(date: string, time: string) {
+  if (!date) return "";
+  return `${date}T${time || "09:00"}`;
+}
 
 export default function Tickets() {
   const { id } = useParams();
@@ -329,26 +344,56 @@ export default function Tickets() {
               <CardContent className="flex flex-col gap-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Opens" htmlFor="reg-start" hint="Leave blank to open immediately after publishing.">
-                    <Input
-                      id="reg-start"
-                      type="datetime-local"
-                      value={startAt}
-                      onChange={(event) => {
-                        setStartAt(event.target.value);
-                        setSaved(false);
-                      }}
-                    />
+                    <div className="flex gap-2">
+                      <DatePicker
+                        id="reg-start"
+                        aria-label="Registration opens on"
+                        value={datePart(startAt)}
+                        placeholder="Immediately"
+                        compact
+                        onChange={(date) => {
+                          setStartAt(joinDateTime(date, timePart(startAt)));
+                          setSaved(false);
+                        }}
+                        className="min-w-0 flex-1"
+                      />
+                      <TimeInput
+                        aria-label="Registration opens at"
+                        value={timePart(startAt)}
+                        disabled={!startAt}
+                        onChange={(event) => {
+                          setStartAt(joinDateTime(datePart(startAt), event.target.value));
+                          setSaved(false);
+                        }}
+                        className="w-28 shrink-0"
+                      />
+                    </div>
                   </Field>
                   <Field label="Closes" htmlFor="reg-end" hint="Leave blank to accept registrations until seats run out.">
-                    <Input
-                      id="reg-end"
-                      type="datetime-local"
-                      value={endAt}
-                      onChange={(event) => {
-                        setEndAt(event.target.value);
-                        setSaved(false);
-                      }}
-                    />
+                    <div className="flex gap-2">
+                      <DatePicker
+                        id="reg-end"
+                        aria-label="Registration closes on"
+                        value={datePart(endAt)}
+                        placeholder="When seats run out"
+                        compact
+                        onChange={(date) => {
+                          setEndAt(joinDateTime(date, timePart(endAt)));
+                          setSaved(false);
+                        }}
+                        className="min-w-0 flex-1"
+                      />
+                      <TimeInput
+                        aria-label="Registration closes at"
+                        value={timePart(endAt)}
+                        disabled={!endAt}
+                        onChange={(event) => {
+                          setEndAt(joinDateTime(datePart(endAt), event.target.value));
+                          setSaved(false);
+                        }}
+                        className="w-28 shrink-0"
+                      />
+                    </div>
                   </Field>
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
@@ -419,9 +464,11 @@ export default function Tickets() {
                   {eventStatusBadge(event)}
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {event.status === "PUBLISHED"
-                    ? "The public page is live. Changes to tickets take effect immediately after saving."
-                    : "Tickets are saved with the event. Publish from the overview when the page is ready."}
+                  {eventPhase(event) === "past"
+                    ? "This event has ended. The page stays online, but registration is closed."
+                    : event.status === "PUBLISHED"
+                      ? "The public page is live. Changes to tickets take effect immediately after saving."
+                      : "Tickets are saved with the event. Publish from the overview when the page is ready."}
                 </p>
                 <Link
                   to={`/dashboard/events/${event.id}`}

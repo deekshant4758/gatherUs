@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   ArrowDown,
   ArrowUp,
   Check,
   ClipboardList,
-  ExternalLink,
   GripVertical,
   Lock,
   Plus,
@@ -20,7 +19,6 @@ import {
   Alert,
   Badge,
   Button,
-  buttonClass,
   Field,
   Input,
   LoadingBlock,
@@ -263,13 +261,6 @@ export default function FormBuilder() {
             ) : dirty ? (
               <span className="text-xs text-muted-foreground">Unsaved changes</span>
             ) : null}
-            <Link
-              to={`/dashboard/events/${event.id}/preview`}
-              className={buttonClass({ variant: "outline", size: "sm" })}
-            >
-              <ExternalLink className="size-3.5" />
-              Preview form
-            </Link>
             <Button size="sm" onClick={() => void handleSave()} disabled={saving}>
               {saving ? "Saving…" : "Save form"}
             </Button>
@@ -583,15 +574,11 @@ export default function FormBuilder() {
 
           <section className="min-w-0 xl:col-span-5">
             <div className="sticky top-6">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold">What attendees will see</p>
-                <Link
-                  to={`/dashboard/events/${event.id}/preview`}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-                >
-                  Full page
-                  <ExternalLink className="size-3" />
-                </Link>
+                <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] text-muted-foreground">
+                  Updates as you edit
+                </span>
               </div>
               <div className="rounded-xl border border-border bg-card">
                 <div className="border-b border-border bg-muted/30 px-4 py-3">

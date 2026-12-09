@@ -13,6 +13,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DatePicker,
   EmptyState,
   Input,
   LoadingBlock,
@@ -366,19 +367,21 @@ export default function Participants() {
                   ...(data?.tickets ?? []).map((ticket) => ({ value: ticket.id, label: ticket.name })),
                 ]}
               />
-              <Input
+              <DatePicker
                 aria-label="Registered from"
-                type="date"
                 value={from}
-                onChange={(changeEvent) => setFrom(changeEvent.target.value)}
-                className="sm:w-40"
+                onChange={setFrom}
+                placeholder="From date"
+                compact
+                className="sm:w-44"
               />
-              <Input
+              <DatePicker
                 aria-label="Registered to"
-                type="date"
                 value={to}
-                onChange={(changeEvent) => setTo(changeEvent.target.value)}
-                className="sm:w-40"
+                onChange={setTo}
+                placeholder="To date"
+                compact
+                className="sm:w-44"
               />
             </div>
             {activeFilters ? (

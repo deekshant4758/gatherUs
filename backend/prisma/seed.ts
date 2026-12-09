@@ -200,8 +200,8 @@ async function main() {
     { key: "year", label: "Year of study", type: "DROPDOWN", systemKey: null, required: false, options: ["First year", "Second year", "Third year", "Final year", "Graduate", "Not a student"] },
     { key: "company", label: "Company", type: "SHORT_TEXT", systemKey: null, required: false, placeholder: "Where do you work?" },
     { key: "role", label: "Role", type: "SHORT_TEXT", systemKey: null, required: false, placeholder: "Product, design, engineering..." },
-    { key: "dietary", label: "Dietary preference", type: "RADIO", systemKey: null, required: false, options: ["No preference", "Vegetarian", "Vegan", "Gluten free"] },
     { key: "hear", label: "How did you hear about us?", type: "DROPDOWN", systemKey: null, required: true, options: ["A friend", "Social media", "Newsletter", "University", "Other"] },
+    { key: "dietary", label: "Dietary preference", type: "RADIO", systemKey: null, required: false, options: ["No preference", "Vegetarian", "Vegan", "Gluten free"] },
     { key: "conduct", label: "I agree to the community code of conduct", type: "CHECKBOX", systemKey: null, required: true, options: [] },
   ];
 
@@ -271,8 +271,8 @@ async function main() {
       [summitFields[4].id]: year,
       [summitFields[5].id]: company,
       [summitFields[6].id]: role,
-      [summitFields[7].id]: dietary,
-      [summitFields[8].id]: hear,
+      [summitFields[7].id]: hear,
+      [summitFields[8].id]: dietary,
       [summitFields[9].id]: true,
     };
     await prisma.registration.create({

@@ -34,6 +34,7 @@ import {
   CopyLinkButton,
   EventWorkspaceHeader,
   PageContainer,
+  eventPhase,
   eventStatusBadge,
 } from "@/components/dashboard/common";
 import { EventRowSkeleton, EventHeaderSkeleton } from "@/components/dashboard/skeletons";
@@ -159,6 +160,7 @@ export default function EventOverview() {
   const hero = event.sections.find((section) => section.type === "HERO");
   const heroReady = Boolean(hero?.isVisible && String(hero.content?.headline ?? "").trim());
   const live = event.status === "PUBLISHED" && !event.takenDown;
+  const phase = eventPhase(event);
   const publicUrl = `${window.location.origin}${publicEventPath(event.slug)}`;
 
   const checklist = [
@@ -214,12 +216,22 @@ export default function EventOverview() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">
-              {event.status === "PUBLISHED" ? "Your event is live" : "Finish setting up your event"}
+              {phase === "past"
+                ? "This event has ended"
+                : phase === "cancelled"
+                  ? "This event was cancelled"
+                  : phase === "draft"
+                    ? "Finish setting up your event"
+                    : "Your event is live"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {event.status === "PUBLISHED"
-                ? "Share the link, watch registrations arrive and keep the details current."
-                : "Work through the steps below, then publish when the page feels right."}
+              {phase === "past"
+                ? "The page stays online as an archive. Registration is closed and the numbers are final."
+                : phase === "cancelled"
+                  ? "Registration is closed and the public page is offline."
+                  : phase === "draft"
+                    ? "Work through the steps below, then publish when the page feels right."
+                    : "Share the link, watch registrations arrive and keep the details current."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

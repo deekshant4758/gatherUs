@@ -21,10 +21,12 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DatePicker,
   Field,
   Input,
   Select,
   Textarea,
+  TimeInput,
 } from "@/components/ui";
 import { PageContainer, ProgressSteps } from "@/components/dashboard/common";
 
@@ -197,29 +199,27 @@ export function EventForm({ mode, initial }: EventFormProps) {
               <CardTitle>When & where</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Date" htmlFor="event-date" required>
-                  <Input
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Date" htmlFor="event-date" required className="sm:col-span-2">
+                  <DatePicker
                     id="event-date"
-                    type="date"
+                    aria-label="Event date"
                     value={date}
-                    onChange={(event) => setDate(event.target.value)}
-                    required
+                    onChange={setDate}
+                    placeholder="Choose a date"
                   />
                 </Field>
                 <Field label="Starts" htmlFor="event-start" required>
-                  <Input
+                  <TimeInput
                     id="event-start"
-                    type="time"
                     value={startTime}
                     onChange={(event) => setStartTime(event.target.value)}
                     required
                   />
                 </Field>
                 <Field label="Ends" htmlFor="event-end" required>
-                  <Input
+                  <TimeInput
                     id="event-end"
-                    type="time"
                     value={endTime}
                     onChange={(event) => setEndTime(event.target.value)}
                     required

@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
   ArrowDown,
   ArrowUp,
   Check,
   Eye,
   EyeOff,
-  ExternalLink,
   GripVertical,
   ImagePlus,
   LayoutTemplate,
@@ -40,7 +39,6 @@ import {
   LoadingBlock,
   Select,
   Textarea,
-  buttonClass,
 } from "@/components/ui";
 import { EventWorkspaceHeader, PageContainer } from "@/components/dashboard/common";
 import { EventHeaderSkeleton } from "@/components/dashboard/skeletons";
@@ -100,13 +98,10 @@ function PreviewPanel({
         <span className="truncate rounded-full border border-border bg-card px-2.5 py-1 text-[10px] text-muted-foreground">
           event / {event.slug}
         </span>
-        <Link
-          to={`/dashboard/events/${event.id}/preview`}
-          className="inline-flex items-center gap-1 text-[10px] font-medium text-primary"
-        >
-          Full preview
-          <ExternalLink className="size-3" />
-        </Link>
+        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-emerald-500" />
+          Live preview
+        </span>
       </div>
       <div className="max-h-[70vh] overflow-y-auto">
         <div
@@ -502,34 +497,19 @@ export default function PageBuilder() {
               you publish.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {saved ? (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                <Check className="size-3.5" />
-                {dirty ? "Unsaved changes" : "All changes saved"}
-              </span>
-            ) : dirty ? (
-              <span className="text-xs text-muted-foreground">Unsaved changes</span>
-            ) : null}
-            <Link
-              to={`/dashboard/events/${event.id}/preview`}
-              className={buttonClass({ variant: "outline", size: "sm" })}
-            >
-              <ExternalLink className="size-3.5" />
-              Preview page
-            </Link>
-            <Button size="sm" onClick={() => void handleSave()} disabled={saving}>
-              {saving ? "Saving…" : "Save page"}
-            </Button>
-          </div>
+        </div>
+
+        <div className="sticky top-16 z-20 -mx-5 mt-4 flex items-center justify-between gap-3 border-y border-border bg-background/95 px-5 py-2.5 backdrop-blur md:-mx-8 md:px-8 lg:top-0">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            {!dirty && saved ? <Check className="size-3.5 text-emerald-600" /> : null}
+            {saving ? "Saving…" : dirty ? "Unsaved changes" : saved ? "Page saved" : "All changes saved"}
+          </span>
+          <Button size="sm" onClick={() => void handleSave()} disabled={saving}>
+            {saving ? "Saving…" : "Save page"}
+          </Button>
         </div>
 
         {error ? <Alert className="mt-4">{error}</Alert> : null}
-        {saved ? (
-          <Alert className="mt-4" variant="success">
-            Page saved. {event.status === "PUBLISHED" ? "Your public page is updated." : "Publish the event when you're ready to share it."}
-          </Alert>
-        ) : null}
 
         <div className="mt-5 grid items-start gap-4 xl:grid-cols-12">
           <aside className="min-w-0 xl:col-span-2">
@@ -1193,15 +1173,11 @@ export default function PageBuilder() {
 
           <section className="hidden min-w-0 xl:col-span-6 xl:block">
             <div className="sticky top-6">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold">Live preview</p>
-                <Link
-                  to={`/dashboard/events/${event.id}/preview`}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-                >
-                  Open full page
-                  <ExternalLink className="size-3" />
-                </Link>
+                <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] text-muted-foreground">
+                  Updates as you edit
+                </span>
               </div>
               <PreviewPanel
                 event={previewEvent}
@@ -1216,23 +1192,6 @@ export default function PageBuilder() {
           </section>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-border pt-5 sm:flex-row sm:items-center">
-          <p className="text-xs text-muted-foreground">
-            Preview opens the full page as guests will see it. Publishing is controlled from the event overview.
-          </p>
-          <div className="flex items-center gap-2">
-            <Link
-              to={`/dashboard/events/${event.id}/preview`}
-              className={buttonClass({ variant: "outline", size: "sm" })}
-            >
-              <ExternalLink className="size-3.5" />
-              Preview
-            </Link>
-            <Button size="sm" onClick={() => void handleSave()} disabled={saving}>
-              {saving ? "Saving…" : "Save page"}
-            </Button>
-          </div>
-        </div>
       </div>
     </>
   );

@@ -1,14 +1,29 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CalendarPlus, Search, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, Search } from "lucide-react";
 import { api, ApiError, assetUrl } from "@/lib/api";
 import type { EventSummary } from "@/lib/types";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { PageContainer, eventStatusBadge } from "@/components/dashboard/common";
+import { PageContainer, eventPhase, eventStatusBadge } from "@/components/dashboard/common";
 import { EmptyState, Input, LoadingBlock, buttonClass } from "@/components/ui";
 
-type Filter = "ALL" | "PUBLISHED" | "DRAFT" | "PAST";
+type Filter = "ALL" | "UPCOMING" | "DRAFT" | "PAST";
+
+const FILTERS: Array<{ key: Filter; label: string }> = [
+  { key: "ALL", label: "All events" },
+  { key: "UPCOMING", label: "Upcoming" },
+  { key: "DRAFT", label: "Drafts" },
+  { key: "PAST", label: "Past" },
+];
+
+function matchesFilter(event: EventSummary, filter: Filter) {
+  const phase = eventPhase(event);
+  if (filter === "UPCOMING") return phase === "upcoming" || phase === "live";
+  if (filter === "DRAFT") return phase === "draft";
+  if (filter === "PAST") return phase === "past" || phase === "cancelled";
+  return true;
+}
 
 export default function Events() {
   const [events, setEvents] = useState<EventSummary[]>([]);
@@ -35,35 +50,25 @@ export default function Events() {
   }, []);
 
   const filtered = useMemo(() => {
-    const now = Date.now();
     return events.filter((event) => {
       if (query) {
         const haystack = `${event.name} ${event.category} ${event.venue}`.toLowerCase();
         if (!haystack.includes(query.toLowerCase())) return false;
       }
-      if (filter === "PUBLISHED") return event.status === "PUBLISHED" && new Date(event.endsAt).getTime() >= now;
-      if (filter === "DRAFT") return event.status === "DRAFT";
-      if (filter === "PAST") return new Date(event.endsAt).getTime() < now;
-      return true;
+      return matchesFilter(event, filter);
     });
   }, [events, filter, query]);
 
   const counts = useMemo(() => {
-    const now = Date.now();
     return {
       ALL: events.length,
-      PUBLISHED: events.filter((event) => event.status === "PUBLISHED" && new Date(event.endsAt).getTime() >= now).length,
-      DRAFT: events.filter((event) => event.status === "DRAFT").length,
-      PAST: events.filter((event) => new Date(event.endsAt).getTime() < now).length,
+      UPCOMING: events.filter((event) => matchesFilter(event, "UPCOMING")).length,
+      DRAFT: events.filter((event) => matchesFilter(event, "DRAFT")).length,
+      PAST: events.filter((event) => matchesFilter(event, "PAST")).length,
     };
   }, [events]);
 
-  const FILTERS: Array<{ key: Filter; label: string }> = [
-    { key: "ALL", label: "All events" },
-    { key: "PUBLISHED", label: "Published" },
-    { key: "DRAFT", label: "Drafts" },
-    { key: "PAST", label: "Past" },
-  ];
+  const filtersActive = filter !== "ALL" || query.trim().length > 0;
 
   return (
     <PageContainer>
@@ -71,7 +76,9 @@ export default function Events() {
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Events</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Every event you’re building</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Drafts, live pages and everything that already happened.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Drafts in progress, published pages and the events that have already ended.
+          </p>
         </div>
         <Link to="/dashboard/events/new" className={buttonClass({ size: "md" })}>
           <CalendarPlus className="size-4" />
@@ -161,7 +168,9 @@ export default function Events() {
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Date</th>
                   <th className="px-4 py-3 font-medium">Registrations</th>
-                  <th className="px-4 py-3 text-right font-medium">Manage</th>
+                  <th className="px-4 py-3 text-right font-medium">
+                    <span className="sr-only">Manage</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -208,7 +217,7 @@ export default function Events() {
                           to={`/dashboard/events/${event.id}`}
                           className={buttonClass({ variant: "outline", size: "sm", className: "h-7 px-2 text-xs" })}
                         >
-                          Open
+                          Manage
                         </Link>
                       </td>
                     </tr>
@@ -220,10 +229,9 @@ export default function Events() {
         </div>
       )}
 
-      {!loading && events.length > 0 ? (
-        <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Users className="size-3.5" />
-          {counts.ALL} events · {events.reduce((total, event) => total + event.registrationCount, 0)} registrations in total
+      {!loading && filtersActive && filtered.length > 0 ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Showing {filtered.length} of {events.length} event{events.length === 1 ? "" : "s"}
         </p>
       ) : null}
     </PageContainer>

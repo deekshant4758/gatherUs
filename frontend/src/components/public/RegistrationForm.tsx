@@ -6,7 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import { buildInitialValues, fieldOptions, validateFields } from "@/lib/validation";
 import { formatDateRange, formatTimeRange } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { Alert, Field, Input, Select, Textarea } from "@/components/ui";
+import { Alert, DatePicker, Field, Input, Select, Textarea } from "@/components/ui";
 
 export function DynamicFields({
   fields,
@@ -25,12 +25,57 @@ export function DynamicFields({
     <div className="grid gap-4 sm:grid-cols-2">
       {fields.map((field) => {
         const options = fieldOptions(field);
-        const wide =
-          field.type === "LONG_TEXT" ||
-          field.type === "RADIO" ||
-          (field.type === "CHECKBOX" && options.length > 0);
+        const isConsent = field.type === "CHECKBOX" && options.length === 0;
+        const wide = field.type === "LONG_TEXT" || field.type === "RADIO" || field.type === "CHECKBOX";
         const value = values[field.id];
         const id = `field-${field.id}`;
+
+        if (isConsent) {
+          const checked = Boolean(value);
+          return (
+            <Field
+              key={field.id}
+              className="sm:col-span-2"
+              error={errors[field.id]}
+              hint={field.helpText}
+            >
+              <label
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3.5 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20",
+                  checked
+                    ? "border-primary/40 bg-primary/[0.04]"
+                    : errors[field.id]
+                      ? "border-destructive/40 bg-destructive/[0.02]"
+                      : "border-border hover:bg-muted/40",
+                  disabled && "cursor-not-allowed opacity-70",
+                )}
+              >
+                <input
+                  id={id}
+                  type="checkbox"
+                  checked={checked}
+                  disabled={disabled}
+                  onChange={(changeEvent) => onChange(field.id, changeEvent.target.checked)}
+                  className="peer sr-only"
+                />
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "mt-px grid size-4.5 shrink-0 place-items-center rounded border transition-colors",
+                    checked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card",
+                  )}
+                >
+                  {checked ? <Check className="size-3" strokeWidth={3} /> : null}
+                </span>
+                <span className="min-w-0 text-sm leading-relaxed">
+                  {field.label}
+                  {field.required ? <span className="ml-0.5 text-destructive">*</span> : null}
+                </span>
+              </label>
+            </Field>
+          );
+        }
+
         return (
           <Field
             key={field.id}
@@ -112,18 +157,15 @@ export function DynamicFields({
                   );
                 })}
               </div>
-            ) : field.type === "CHECKBOX" ? (
-              <label className="flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2.5 text-sm leading-relaxed hover:bg-muted/40">
-                <input
-                  id={id}
-                  type="checkbox"
-                  checked={Boolean(value)}
-                  disabled={disabled}
-                  onChange={(event) => onChange(field.id, event.target.checked)}
-                  className="mt-0.5 size-4 accent-primary"
-                />
-                <span>{field.placeholder || field.label}</span>
-              </label>
+            ) : field.type === "DATE" ? (
+              <DatePicker
+                id={id}
+                aria-label={field.label}
+                value={String(value ?? "")}
+                onChange={(nextValue) => onChange(field.id, nextValue)}
+                placeholder={field.placeholder || "Choose a date"}
+                disabled={disabled}
+              />
             ) : (
               <Input
                 id={id}
@@ -134,9 +176,7 @@ export function DynamicFields({
                       ? "tel"
                       : field.type === "NUMBER"
                         ? "number"
-                        : field.type === "DATE"
-                          ? "date"
-                          : "text"
+                        : "text"
                 }
                 value={String(value ?? "")}
                 onChange={(event) => onChange(field.id, event.target.value)}
