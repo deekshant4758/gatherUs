@@ -5,7 +5,6 @@ import {
   CalendarDays,
   CalendarPlus,
   Clock3,
-  ExternalLink,
   MapPin,
   Users,
 } from "lucide-react";
@@ -171,9 +170,6 @@ export default function Dashboard() {
           <section className="mt-8">
             <div className="mb-3 flex items-center justify-between gap-4">
               <h2 className="text-lg font-semibold">Up next</h2>
-              <Link to="/dashboard/events" className="text-sm font-medium text-primary hover:underline">
-                All events
-              </Link>
             </div>
             {featured ? (
               <EventCard event={featured} />
@@ -323,33 +319,6 @@ export default function Dashboard() {
             </section>
           </div>
 
-          {data.past.length > 0 ? (
-            <section className="mt-10">
-              <h2 className="mb-3 text-lg font-semibold">Past events</h2>
-              <div className="overflow-hidden rounded-xl border border-border bg-card">
-                <div className="divide-y divide-border">
-                  {data.past.map((event) => (
-                    <Link
-                      key={event.id}
-                      to={`/dashboard/events/${event.id}/participants`}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-muted/30"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{event.name}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {formatDateRange(event.startsAt, event.endsAt)} · {event.category}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-xs text-muted-foreground">{event.registrationCount} registered</span>
-                        <ExternalLink className="size-3.5 text-muted-foreground" />
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </section>
-          ) : null}
         </>
       ) : null}
     </PageContainer>

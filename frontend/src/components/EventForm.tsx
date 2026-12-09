@@ -226,6 +226,10 @@ export function EventForm({ mode, initial }: EventFormProps) {
                   />
                 </Field>
               </div>
+              <p className="-mt-1 text-xs leading-relaxed text-muted-foreground">
+                Times are in UTC (Coordinated Universal Time) and are shown the same way to every guest,
+                wherever they are.
+              </p>
 
               <div>
                 <p className="mb-2 text-sm font-medium">Event format</p>

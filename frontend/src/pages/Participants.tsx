@@ -328,13 +328,22 @@ export default function Participants() {
               <CardContent className="p-5">
                 <p className="text-2xl font-semibold tracking-tight">{topStats.byTicket.length}</p>
                 <p className="mt-1 text-sm font-medium">Ticket categories</p>
-                <button
-                  type="button"
-                  onClick={() => setTicketId("")}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  {topStats.byTicket.map((ticket) => `${ticket.registrations} ${ticket.name}`).join(" · ")}
-                </button>
+                <div className="mt-1 space-y-0.5">
+                  {topStats.byTicket.map((ticket) => (
+                    <button
+                      key={ticket.id}
+                      type="button"
+                      onClick={() => setTicketId(ticket.id)}
+                      title={`Show only ${ticket.name}`}
+                      className={cn(
+                        "block max-w-full truncate text-left text-xs transition-colors hover:text-foreground",
+                        ticketId === ticket.id ? "font-medium text-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      {ticket.registrations} {ticket.name}
+                    </button>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -430,8 +439,16 @@ export default function Participants() {
                     {data.participants.map((participant) => (
                       <tr
                         key={participant.id}
-                        className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/30"
+                        tabIndex={0}
+                        aria-label={`View registration for ${participant.name}`}
+                        className="cursor-pointer border-b border-border last:border-0 hover:bg-muted/30 focus-visible:bg-muted/40 focus-visible:outline-none"
                         onClick={() => setSelected(participant)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            setSelected(participant);
+                          }
+                        }}
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
@@ -461,7 +478,8 @@ export default function Participants() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground">
                 <span>
-                  Showing {data.participants.length} of {data.total} matching registrations
+                  Showing {data.participants.length} of {data.total}{" "}
+                  {activeFilters ? "matching registrations" : "registrations"}
                 </span>
                 <span>{data.total > 500 ? "Showing the 500 most recent. Export CSV for the full filtered list." : "Export CSV for a portable copy."}</span>
               </div>

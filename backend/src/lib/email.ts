@@ -45,7 +45,7 @@ export async function sendRegistrationEmail(data: ConfirmationEmail): Promise<bo
           </td></tr>
           <tr><td style="padding:24px 32px 32px;">
             <a href="${ticketUrl}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;border-radius:8px;padding:12px 20px;font-size:14px;font-weight:600;">View your ticket</a>
-            <p style="margin:20px 0 0;color:#83839a;font-size:12px;line-height:1.6;">The ticket page contains a QR code for check-in. If you can't attend, simply let the organizer know.</p>
+            <p style="margin:20px 0 0;color:#83839a;font-size:12px;line-height:1.6;">The ticket page contains a QR code to show at the door. If you can't attend, simply let the organizer know.</p>
           </td></tr>
         </table>
         <p style="margin:16px 0 0;color:#9595a8;font-size:12px;">Sent with GatherUs · ${escapeHtml(formatDateTime(new Date()))}</p>

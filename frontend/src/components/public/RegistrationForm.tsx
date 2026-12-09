@@ -248,16 +248,19 @@ export function RegistrationForm({
     setErrors({});
     setSubmitting(true);
     try {
-      const data = await api<{ code: string }>(`/api/public/events/${event.slug}/register`, {
-        method: "POST",
-        auth: "none",
-        body: {
-          ticketId,
-          answers: values,
-          website: "",
+      const data = await api<{ code: string; emailSent?: boolean }>(
+        `/api/public/events/${event.slug}/register`,
+        {
+          method: "POST",
+          auth: "none",
+          body: {
+            ticketId,
+            answers: values,
+            website: "",
+          },
         },
-      });
-      navigate(`/ticket/${data.code}?new=1`);
+      );
+      navigate(`/ticket/${data.code}?new=1&email=${data.emailSent ? "1" : "0"}`);
     } catch (error) {
       setSubmitError(error instanceof ApiError ? error.message : "Could not complete your registration. Try again.");
     } finally {
@@ -371,7 +374,7 @@ export function RegistrationForm({
 
       <p className="flex items-start justify-center gap-1.5 text-center text-[11px] leading-relaxed text-muted-foreground">
         <Mail className="mt-0.5 size-3 shrink-0" />
-        We’ll email your confirmation and a ticket with a QR code. No payment is required.
+        Your ticket and QR code appear right after you register. No payment is required.
       </p>
 
       {selectedTicket ? (

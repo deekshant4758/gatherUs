@@ -68,6 +68,7 @@ export default function TicketPage() {
   const { code } = useParams();
   const [searchParams] = useSearchParams();
   const isNew = searchParams.get("new") === "1";
+  const emailSent = searchParams.get("email") === "1";
   const [data, setData] = useState<TicketLookup | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -153,8 +154,17 @@ export default function TicketPage() {
             </span>
             <h1 className="mt-4 font-serif text-3xl tracking-tight sm:text-4xl">You’re registered.</h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Your seat is confirmed and a copy is on its way to {data.registration.email}. Keep this
-              page — it’s your ticket.
+              {emailSent ? (
+                <>
+                  Your seat is confirmed and a copy is on its way to {data.registration.email}. Keep this
+                  page — it’s your ticket.
+                </>
+              ) : (
+                <>
+                  Your seat is confirmed. Save or print this page — it’s your ticket, and it’s the only
+                  copy you’ll need at the door.
+                </>
+              )}
             </p>
           </div>
         ) : (
@@ -253,7 +263,7 @@ export default function TicketPage() {
                 </div>
               )}
               <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-                Show this code at check-in.
+                Show this code at the door.
                 <br />
                 <span className="font-mono">{data.registration.code}</span>
               </p>

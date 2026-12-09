@@ -268,7 +268,6 @@ export default function FormBuilder() {
         </div>
 
         {error ? <Alert className="mt-4">{error}</Alert> : null}
-        {saved ? <Alert className="mt-4" variant="success">The registration form is updated.</Alert> : null}
 
         <div className="mt-5 grid items-start gap-4 xl:grid-cols-12">
           <aside className="min-w-0 xl:col-span-3">

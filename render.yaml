@@ -16,12 +16,9 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
-      - key: BREVO_API_KEY
-        sync: false
-      - key: EMAIL_FROM
-        value: GatherUs <no-reply@gatherus.app>
-      - key: CLOUDINARY_URL
-        sync: false
+      # Optional services are added in the Render dashboard after the first deploy,
+      # so the free deploy never blocks on accounts you may not want to create.
+      # BREVO_API_KEY, EMAIL_FROM and CLOUDINARY_URL can be set at any time.
       - key: ADMIN_EMAIL
         value: admin@gatherus.app
       - key: ADMIN_PASSWORD

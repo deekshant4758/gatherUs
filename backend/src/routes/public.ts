@@ -196,7 +196,9 @@ router.post(
       throw error;
     }
 
-    sendRegistrationEmail({
+    // Wait for the provider so the confirmation screen can state accurately whether
+    // a copy was emailed. The helper never throws and reports failure as false.
+    const emailSent = await sendRegistrationEmail({
       to: validated.email,
       attendeeName: validated.name,
       eventName: event.name,
@@ -204,9 +206,12 @@ router.post(
       venue: event.venue,
       ticketName: ticket.name,
       code: created.code,
-    }).catch((error) => console.error("[gatherus:email]", error));
+    }).catch((error) => {
+      console.error("[gatherus:email]", error);
+      return false;
+    });
 
-    res.status(201).json({ code: created.code, registrationId: created.id });
+    res.status(201).json({ code: created.code, registrationId: created.id, emailSent });
   }),
 );
 

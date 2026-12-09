@@ -347,83 +347,150 @@ Errors return `{ "error": "message", "fieldErrors": { ... } }` with an appropria
 
 ---
 
-## 8. Deploy for free
+## 8. Deploy for free — no credit card, $0
 
-A completely free setup: **Vercel** (frontend) + **Render** free web service (API) + **Neon** free Postgres (database) + **Brevo** free email (optional) + **Cloudinary** free image storage (optional).
+This stack is verified against each provider's free plan in December 2026. None of these accounts requires a payment method.
 
-### Step 1 — Database (Neon)
+| Piece | Service | Free allowance | Trade-off |
+| --- | --- | --- | --- |
+| Web app | Cloudflare Pages | Unlimited static requests and bandwidth | `*.pages.dev` subdomain |
+| API | Render free web service | 750 instance hours/month, 512 MB RAM | Sleeps after 15 idle minutes; ~1 minute to wake |
+| Database | Neon Free | 1 GB Postgres, 100 CU-hours/month | Suspends after 5 idle minutes |
+| Email (optional) | Brevo Free | 300 emails/day | Verify a sender first |
+| Images (optional) | Cloudinary Free | ~25 credits/month | Only needed if the database fills up |
 
-1. Create a project at [neon.tech](https://neon.tech) on the free plan.
-2. Copy the pooled PostgreSQL connection string and make sure it ends with `?sslmode=require`.
-3. Keep it for Render.
+Do **not** use Render's free Postgres for this: it is deleted 30 days after creation. Neon's free plan is permanent and asks for no card.
 
-### Step 2 — API (Render)
+You need accounts on GitHub, Cloudflare, Render and Neon. Brevo and Cloudinary are optional.
 
-Option A — blueprint:
+### 1. Push the repository to GitHub
 
-1. Push the repository to GitHub.
-2. In Render, choose **New → Blueprint** and point it at the repo. `render.yaml` creates the free web service from `backend/`.
-3. Fill the prompted values: `DATABASE_URL`, `APP_URL` (your future Vercel URL), `FRONTEND_URL` (same), and optionally `BREVO_API_KEY` and `CLOUDINARY_URL`.
-
-Option B — manual web service:
-
-- Root directory: `backend`
-- Build command: `npm install --include=dev && npm run build`
-- Start command: `npm run start` (runs `prisma migrate deploy` and the safe demo seed first)
-- Health check: `/api/health`
-- Plan: Free
-
-Environment variables:
-
-```env
-DATABASE_URL=postgresql://...?sslmode=require
-SESSION_SECRET=<long random value>
-APP_URL=https://your-app.vercel.app
-FRONTEND_URL=https://your-app.vercel.app
-BREVO_API_KEY=<optional>
-EMAIL_FROM=GatherUs <no-reply@your-domain.com>
-CLOUDINARY_URL=<optional>
-ADMIN_EMAIL=admin@gatherus.app
-ADMIN_PASSWORD=<change this>
-```
-
-The API start command runs the safe seed automatically: on a fresh database it creates the demo organizations, events, registrations and the admin account, then starts the server. On later deploys it detects existing data and skips seeding, so real registrations are never touched. To seed manually:
+Cloudflare and Render both deploy from Git. Create an empty repository and push this project:
 
 ```bash
-cd backend
-DATABASE_URL="<neon-url>" npm run db:seed
+git add .
+git commit -m "GatherUs"
+git remote add origin https://github.com/<you>/gatherus.git
+git push -u origin main
 ```
 
-> Use `npm run db:seed:force` only when you intentionally want to wipe and reseed a database.
+`.env` files are git-ignored; no secrets are pushed.
 
-### Step 3 — Frontend (Vercel)
+### 2. Database — Neon
 
-1. Import the same repository into Vercel.
-2. **Root Directory:** `frontend`
-3. Framework preset: **Vite**; build command `npm run build`; output `dist`.
-4. Environment variable: `VITE_API_URL=https://your-api.onrender.com` (no trailing slash).
-5. Deploy. `frontend/vercel.json` rewrites all client-side routes to `index.html`.
+1. Create a project at [neon.com](https://neon.com) on the **Free** plan, in the region closest to your Render region (Frankfurt or Oregon are good choices).
+2. Open **Connection details** and copy the **direct** connection string — the host without `-pooler`. The API is a long-running server, so it does not need Neon's pooler, and migrations are safer on the direct connection.
+3. Make sure it ends with `?sslmode=require` (Neon adds this by default).
 
-Then update the Render `APP_URL` and `FRONTEND_URL` to the Vercel URL and redeploy the API (CORS and ticket links depend on it).
+Keep the string; you will paste it into Render in the next step.
 
-### Step 4 — Email (Brevo, optional)
+### 3. API — Render
 
-1. Create a free [Brevo](https://brevo.com) account and API key.
-2. Verify a sender email address or domain in Brevo, then set `BREVO_API_KEY` and `EMAIL_FROM` on Render.
-3. Without a key, the API logs `[gatherus:email] ... <ticket link>` to the Render logs — the registration still succeeds.
+1. In Render, choose **New → Blueprint**, select the repository and apply it. `render.yaml` creates one free web service from `backend/`.
+2. Render prompts for the values marked `sync: false`:
 
-### Step 5 — Images (Cloudinary, optional)
+```env
+DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require
+SESSION_SECRET=<run: openssl rand -base64 32>
+APP_URL=https://gatherus.pages.dev        # temporary; updated in step 5
+FRONTEND_URL=https://gatherus.pages.dev   # temporary; updated in step 5
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=<a strong password you choose>
+```
 
-1. Create a free [Cloudinary](https://cloudinary.com) account and copy its `CLOUDINARY_URL` (`cloudinary://key:secret@cloud`).
-2. Set `CLOUDINARY_URL` on Render. New uploads go to Cloudinary; existing database images keep working.
-3. Without it, images are stored in PostgreSQL. That is fine for a small deployment, but Cloudinary keeps the free Neon database from filling up.
+3. Deploy. The build runs `npm install --include=dev && npm run build`; the start command runs `prisma migrate deploy`, the safe seed (only on an empty database) and then the compiled API.
+4. When the deploy is live, open `https://<service>.onrender.com/api/health` — it should return `{"ok":true,"service":"gatherus-api"}`.
 
-### Free-tier notes
+Free plan facts that matter: 750 instance hours a month (a sleeping service uses none), 5 GB bandwidth, and the first request after 15 idle minutes takes about a minute. That is a cold start, not an outage; the UI's loading states cover it.
 
-- Render free services spin down after inactivity; the first API request may take 30–60 seconds. The UI’s loading states handle this.
-- Neon free databases scale to zero as well.
-- Brevo free tier: 300 emails/day.
-- Images stored in Postgres count toward database storage; client-side compression keeps them small.
+Manual service settings, if you skip the blueprint:
+
+- Root directory `backend`
+- Build `npm install --include=dev && npm run build`
+- Start `npm run start`
+- Health check `/api/health`
+- Plan **Free**
+
+### 4. Frontend — Cloudflare Pages
+
+1. In Cloudflare, open **Workers & Pages → Create → Pages → Connect to Git** and pick the repository.
+2. Configure the build:
+   - **Root directory:** `frontend`
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+   - **Environment variable:** `NODE_VERSION=22` (Vite 7 needs Node 20.19+)
+   - **Environment variable:** `VITE_API_URL=https://<service>.onrender.com` (no trailing slash)
+3. Save and deploy. `frontend/public/_redirects` already contains `/* /index.html 200`, so refreshing `/dashboard/events/...` or `/event/<slug>` resolves to the app instead of a 404.
+4. Copy the production URL, e.g. `https://gatherus.pages.dev`.
+
+`VITE_API_URL` is compiled into the bundle. If the API URL changes later, edit the variable and redeploy the frontend — editing it alone does nothing.
+
+> Vercel also works (root `frontend`, env `VITE_API_URL`, `vercel.json` already rewrites routes), but the Hobby plan is licensed for **personal, non-commercial** projects only. Cloudflare Pages has no such restriction and is the recommended host for something you may charge for later.
+
+### 5. Connect the two
+
+1. In Render, open the API service → **Environment** and set `APP_URL` and `FRONTEND_URL` to the real Pages URL (for example `https://gatherus.pages.dev`), with no trailing slash.
+2. Save; Render redeploys automatically.
+3. `APP_URL` is used in confirmation emails, ticket links and QR codes. `FRONTEND_URL` is the CORS allowlist. If they are wrong, the browser blocks every API call and ticket emails point at the wrong site.
+4. To allow multiple origins (a custom domain plus `pages.dev`), comma-separate them: `https://gatherus.app,https://gatherus.pages.dev`.
+
+Verify end to end: sign in, open the seeded public event, register with a fresh email, open the ticket, sign in to `/admin`, and load the participants page.
+
+### 6. First-run hygiene
+
+On a fresh database the start command seeds demo data: two organizations, two events, registrations and the admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+
+Before sharing the URL:
+
+- Sign in to `/admin` and change `ADMIN_PASSWORD` if you have not set a strong one.
+- The demo organizer password is documented in this README. Either sign in as `hello@northstarlabs.co` and change it under **Settings → Password**, or deactivate both demo organizations in the admin panel.
+- Delete the seeded events if you want a clean workspace.
+
+The seed is safe on redeploys: it exits when an organization already exists.
+
+### 7. Email — Brevo (optional)
+
+Without email the product still works: registration succeeds, the confirmation screen tells the guest to save or print the ticket, and the API logs the ticket link.
+
+1. Create a free [Brevo](https://brevo.com) account and verify a sender email (or a whole domain).
+2. Copy an API key and add to Render: `BREVO_API_KEY=<key>` and `EMAIL_FROM=GatherUs <the-address-you-verified>`.
+3. Redeploy. Brevo's free tier sends 300 emails/day.
+
+### 8. Images — Cloudinary (optional)
+
+Images are compressed in the browser (max 2 MB) and stored in Postgres by default, which is fine for a demo but counts against Neon's 1 GB.
+
+1. Create a free [Cloudinary](https://cloudinary.com) account.
+2. Copy the API environment variable (`cloudinary://key:secret@cloud_name`) into Render as `CLOUDINARY_URL`.
+3. Redeploy. New uploads go to Cloudinary; existing images in Postgres keep working.
+
+### 9. Keep the API warm (optional)
+
+Render sleeps the API after 15 idle minutes. A free monitor such as [cron-job.org](https://cron-job.org) can request `https://<service>.onrender.com/api/health` every 14 minutes and keep it awake. The arithmetic is tight but still $0: 31 days × 24 hours ≈ 744 of the 750 free instance hours, so disable the monitor near the end of the month or accept cold starts instead. A sleeping service uses no hours.
+
+### 10. Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| "Can't reach the GatherUs API" on first load | The free API is waking up. Wait ~60 seconds and retry; check `/api/health`. |
+| Browser console shows a CORS error | `FRONTEND_URL` must exactly match the browser origin: `https://`, no trailing slash, no path. Redeploy after changing it. |
+| Cloudflare preview URL fails but production works | Preview deployments use a different `*.pages.dev` origin. Add it to `FRONTEND_URL` (comma-separated) or test on production. |
+| Emails never arrive | Verify the sender in Brevo, check `EMAIL_FROM`, and inspect the Render logs for `[gatherus:email]`. The ticket page does not depend on email. |
+| Render build fails with `prisma: not found` | Keep `--include=dev` in the build command; the Prisma CLI and TypeScript are dev dependencies. |
+| Neon storage full / writes fail | 1 GB reached. Add Cloudinary, or remove `Upload` rows you no longer need. |
+| Render suspends the service mid-month | The 5 GB free bandwidth cap was reached. It resumes next month; there is no bill without a payment method on file. |
+
+### 11. What stays free
+
+All limits above are hard caps, not trials, and no account needs a card:
+
+- **Cloudflare Pages:** free static hosting with SSL and unlimited requests on `pages.dev`.
+- **Render:** free web service; without a payment method it suspends rather than bills.
+- **Neon:** free project; compute suspends when the monthly quota is exhausted.
+- **Brevo:** 300 emails/day; sending stops at the cap.
+- **Cloudinary:** monthly credit allowance; uploads stop at the cap.
+
+The only unavoidable compromise is the Render cold start after idle periods. Everything else — signup, builders, publishing, registration, QR tickets, CSV export, admin moderation — works fully.
 
 ---
 

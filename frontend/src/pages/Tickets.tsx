@@ -243,7 +243,6 @@ export default function Tickets() {
         </div>
 
         {error ? <Alert className="mt-5">{error}</Alert> : null}
-        {saved ? <Alert className="mt-5" variant="success">Tickets and capacity are up to date.</Alert> : null}
 
         <div className="mt-7 grid items-start gap-6 lg:grid-cols-[1.65fr_1fr]">
           <div className="flex min-w-0 flex-col gap-6">
@@ -397,7 +396,8 @@ export default function Tickets() {
                   </Field>
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Times are stored and shown as entered (UTC), so the window is the same for every visitor.
+                  Registration times are in UTC, so the window opens and closes at the same moment for
+                  every visitor.
                 </p>
                 <div className="border-t border-border pt-4">
                   <Switch

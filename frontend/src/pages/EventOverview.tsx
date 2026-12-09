@@ -31,7 +31,6 @@ import {
   Switch,
 } from "@/components/ui";
 import {
-  CopyLinkButton,
   EventWorkspaceHeader,
   PageContainer,
   eventPhase,
@@ -85,9 +84,11 @@ export default function EventOverview() {
 
   async function handleDelete() {
     if (!event) return;
+    const registrations =
+      event.registrationCount === 1 ? "1 registration" : `${event.registrationCount} registrations`;
     if (
       !window.confirm(
-        "Delete this event permanently? Its page, ticket categories and all registrations will be removed.",
+        `Delete “${event.name}” permanently? Its page, ticket categories and ${registrations} will be removed. This cannot be undone.`,
       )
     ) {
       return;
@@ -333,14 +334,8 @@ export default function EventOverview() {
             </Card>
 
             <Card>
-              <CardHeader className="flex-row items-center justify-between">
+              <CardHeader>
                 <CardTitle>Event details</CardTitle>
-                <Link
-                  to={`/dashboard/events/${event.id}/edit`}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Edit details
-                </Link>
               </CardHeader>
               <CardContent className="grid gap-5 sm:grid-cols-2">
                 <div>
@@ -377,10 +372,10 @@ export default function EventOverview() {
               </CardContent>
             </Card>
 
-            <Card className="border-red-200/70">
-              <CardHeader className="border-red-100">
-                <CardTitle className="flex items-center gap-2 text-red-800">
-                  <AlertTriangle className="size-4" />
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <AlertTriangle className="size-4 text-muted-foreground" />
                   Event actions
                 </CardTitle>
               </CardHeader>

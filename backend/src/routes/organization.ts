@@ -1,10 +1,25 @@
 import { Router } from "express";
 import { z } from "zod";
+import rateLimit from "express-rate-limit";
 import { prisma } from "../lib/prisma";
-import { asyncHandler, parseBody } from "../lib/errors";
+import { ApiError, asyncHandler, parseBody } from "../lib/errors";
+import { hashPassword, verifyPassword } from "../lib/auth";
 import { safeOrganization, eventSummaryInclude, summariseEvent } from "../lib/serializers";
 
 const router = Router();
+
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many password attempts. Please wait a few minutes and try again." },
+});
+
+const passwordSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password."),
+  newPassword: z.string().min(8, "Use at least 8 characters for your new password.").max(200),
+});
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, "Organization name is required.").max(100),
@@ -31,6 +46,26 @@ router.patch(
   }),
 );
 
+router.patch(
+  "/organization/password",
+  passwordLimiter,
+  asyncHandler(async (req, res) => {
+    const organization = req.organization!;
+    const body = parseBody(passwordSchema, req.body);
+
+    if (!(await verifyPassword(body.currentPassword, organization.passwordHash))) {
+      throw new ApiError(400, "Your current password is incorrect.");
+    }
+    if (body.currentPassword === body.newPassword) {
+      throw new ApiError(400, "Choose a password that is different from your current one.");
+    }
+
+    const passwordHash = await hashPassword(body.newPassword);
+    await prisma.organization.update({ where: { id: organization.id }, data: { passwordHash } });
+    res.json({ ok: true });
+  }),
+);
+
 router.get(
   "/dashboard",
   asyncHandler(async (req, res) => {
@@ -41,20 +76,32 @@ router.get(
       await Promise.all([
         prisma.event.count({ where: { orgId: organization.id } }),
         prisma.event.count({
-          where: { orgId: organization.id, status: "PUBLISHED", endsAt: { gte: now } },
+          where: {
+            orgId: organization.id,
+            status: "PUBLISHED",
+            takenDown: false,
+            endsAt: { gte: now },
+          },
         }),
         prisma.event.aggregate({
           where: { orgId: organization.id },
           _sum: { registrationCount: true },
         }),
+        // Anything still running or ahead: drafts, published and live events. A live
+        // event belongs here too, otherwise it silently drops off the dashboard.
         prisma.event.findMany({
-          where: { orgId: organization.id, startsAt: { gte: now } },
+          where: {
+            orgId: organization.id,
+            takenDown: false,
+            status: { not: "CANCELLED" },
+            endsAt: { gte: now },
+          },
           include: eventSummaryInclude,
           orderBy: { startsAt: "asc" },
           take: 3,
         }),
         prisma.event.findMany({
-          where: { orgId: organization.id, endsAt: { lt: now } },
+          where: { orgId: organization.id, endsAt: { lt: now }, status: { not: "CANCELLED" } },
           include: eventSummaryInclude,
           orderBy: { endsAt: "desc" },
           take: 3,
