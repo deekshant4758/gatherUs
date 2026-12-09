@@ -16,11 +16,13 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
-      - key: RESEND_API_KEY
+      - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM
-        value: GatherUs <onboarding@resend.dev>
+        value: GatherUs <no-reply@gatherus.app>
+      - key: CLOUDINARY_URL
+        sync: false
       - key: ADMIN_EMAIL
         value: admin@gatherus.app
       - key: ADMIN_PASSWORD
-        value: Admin@12345
+        sync: false

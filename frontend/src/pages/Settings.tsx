@@ -1,10 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { CalendarDays, LogOut, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api, ApiError } from "@/lib/api";
 import type { Organization } from "@/lib/types";
-import { formatDate } from "@/lib/format";
 import { ImageUpload } from "@/components/ImageUpload";
 import {
   Alert,
@@ -20,8 +17,7 @@ import {
 import { PageContainer } from "@/components/dashboard/common";
 
 export default function Settings() {
-  const { organization, setOrganization, logout } = useAuth();
-  const navigate = useNavigate();
+  const { organization, setOrganization } = useAuth();
   const [name, setName] = useState(organization?.name ?? "");
   const [phone, setPhone] = useState(organization?.phone ?? "");
   const [description, setDescription] = useState(organization?.description ?? "");
@@ -66,130 +62,73 @@ export default function Settings() {
         </p>
       </div>
 
-      <div className="mt-7 grid items-start gap-6 lg:grid-cols-[1.65fr_1fr]">
-        <form onSubmit={handleSubmit} className="min-w-0">
-          <Card>
-            <CardHeader>
-              <CardTitle>Organization profile</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
-              {error ? <Alert>{error}</Alert> : null}
-              {saved ? <Alert variant="success">Your organization profile is saved.</Alert> : null}
+      <form onSubmit={handleSubmit} className="mt-7 max-w-2xl">
+        <Card>
+          <CardHeader>
+            <CardTitle>Organization profile</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-5">
+            {error ? <Alert>{error}</Alert> : null}
+            {saved ? <Alert variant="success">Your organization profile is saved.</Alert> : null}
 
-              <Field label="Organization name" htmlFor="org-name" required>
+            <Field label="Organization name" htmlFor="org-name" required>
+              <Input
+                id="org-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={100}
+                required
+              />
+            </Field>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Contact email" htmlFor="org-email" hint="Used for sign-in. Contact support to change it.">
+                <Input id="org-email" value={organization.email} readOnly disabled />
+              </Field>
+              <Field label="Phone" htmlFor="org-phone" required>
                 <Input
-                  id="org-name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  maxLength={100}
+                  id="org-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  minLength={7}
                   required
                 />
               </Field>
+            </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Contact email" htmlFor="org-email" hint="Used for sign-in. Contact support to change it.">
-                  <Input id="org-email" value={organization.email} readOnly disabled />
-                </Field>
-                <Field label="Phone" htmlFor="org-phone" required>
-                  <Input
-                    id="org-phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    minLength={7}
-                    required
-                  />
-                </Field>
-              </div>
+            <ImageUpload
+              label="Organization logo"
+              hint="A square image works best. Shown on your event pages and workspace."
+              value={logoUrl}
+              onChange={setLogoUrl}
+              aspect="logo"
+              maxDimension={800}
+            />
 
-              <ImageUpload
-                label="Organization logo"
-                hint="Shown on your event pages and workspace."
-                value={logoUrl}
-                onChange={setLogoUrl}
-                aspect="logo"
-                maxDimension={800}
+            <Field
+              label="Short description"
+              htmlFor="org-description"
+              optional
+              hint="A sentence or two about what your organization does."
+            >
+              <Textarea
+                id="org-description"
+                rows={4}
+                maxLength={1000}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
               />
+            </Field>
 
-              <Field
-                label="Short description"
-                htmlFor="org-description"
-                optional
-                hint="A sentence or two about what your organization does."
-              >
-                <Textarea
-                  id="org-description"
-                  rows={4}
-                  maxLength={1000}
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                />
-              </Field>
-
-              <div className="flex justify-end border-t border-border pt-4">
-                <Button type="submit" disabled={saving}>
-                  {saving ? "Saving…" : "Save changes"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </form>
-
-        <div className="flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Workspace</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div>
-                <p className="text-sm font-medium">{organization.name}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{organization.email}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-3 border-t border-border pt-4">
-                <div className="flex items-start gap-2">
-                  <CalendarDays className="mt-0.5 size-4 text-muted-foreground" />
-                  <div>
-                    <p className="text-lg font-semibold">{organization.stats?.events ?? "—"}</p>
-                    <p className="text-xs text-muted-foreground">events</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <Users className="mt-0.5 size-4 text-muted-foreground" />
-                  <div>
-                    <p className="text-lg font-semibold">{organization.stats?.registrations ?? "—"}</p>
-                    <p className="text-xs text-muted-foreground">registrations</p>
-                  </div>
-                </div>
-              </div>
-              <div className="border-t border-border pt-4 text-xs text-muted-foreground">
-                Workspace created {formatDate(organization.createdAt)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Session</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Signing out clears the session from this browser. Your events and registrations are
-                untouched.
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  logout();
-                  navigate("/login");
-                }}
-              >
-                <LogOut className="size-4" />
-                Sign out
+            <div className="flex justify-end border-t border-border pt-4">
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving…" : "Save changes"}
               </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+            </div>
+          </CardContent>
+        </Card>
+      </form>
     </PageContainer>
   );
 }

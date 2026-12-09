@@ -10,6 +10,4 @@ export {
   Spinner,
   LoadingBlock,
   EmptyState,
-  Stat,
-  Separator,
 } from "./primitives";

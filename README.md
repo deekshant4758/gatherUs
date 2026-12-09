@@ -24,8 +24,8 @@ Built as the Addon Shareware event-platform assignment, with a frontend and back
 - **Express + TypeScript** — small, explicit REST API. Every route can be read and explained in an interview; no framework magic.
 - **PostgreSQL + Prisma** — relational data fits events, ordered sections, dynamic fields, tickets and registrations. Prisma gives typed queries, migrations and a clear schema. Works on free Neon/Supabase.
 - **JWT (jose) + bcryptjs** — stateless sessions and hashed passwords. The browser sends a bearer token; the API never trusts a hidden UI.
-- **Resend (optional)** — transactional confirmation email on a free tier. Without a key the API logs the ticket link to the server console, so local development works with zero services.
-- **Image uploads stored in PostgreSQL** — keeps the project completely free (no S3/Cloudinary account). Images are compressed in the browser, capped at 2 MB and served with long-lived cache headers. The storage layer is isolated in one route, so swapping to S3/Cloudinary later is small.
+- **Brevo (optional)** — transactional confirmation email on a free tier (300 emails/day). Without a key the API logs the ticket link to the server console, so local development works with zero services.
+- **Image storage with an optional object store** — by default, images are compressed in the browser, capped at 2 MB and stored in PostgreSQL, which keeps local development free. Set `CLOUDINARY_URL` in production and new uploads go to Cloudinary instead, keeping the database small. The storage layer is isolated in one route, so swapping providers stays small.
 - **QR codes** — generated server-side with `qrcode`; the ticket page shows the code and the confirmation email links to it.
 
 ---
@@ -76,7 +76,6 @@ File-upload form field, multiple event gallery images, team members/roles, passw
 | `/dashboard/events/:id/tickets` | Organizer | Ticket categories, capacity, registration window |
 | `/dashboard/events/:id/participants` | Organizer | Participant management and CSV export |
 | `/dashboard/events/:id/preview` | Organizer | Full-page preview before publishing |
-| `/dashboard/audience` | Organizer | All registrations across events |
 | `/dashboard/settings` | Organizer | Organization profile |
 | `/event/:slug` | Public | Live event page + registration form |
 | `/ticket/:code` | Public | Confirmation + QR ticket |
@@ -136,8 +135,9 @@ Edit `backend/.env`:
 | `SESSION_SECRET` | Long random string used to sign JWTs (`openssl rand -base64 32`) |
 | `APP_URL` | Public URL of the frontend; used in emails and QR codes (`http://localhost:5173`) |
 | `FRONTEND_URL` | Allowed CORS origin(s), comma separated |
-| `RESEND_API_KEY` | Optional. Without it, confirmation emails are logged to the console |
-| `EMAIL_FROM` | From address for Resend |
+| `BREVO_API_KEY` | Optional. Without it, confirmation emails are logged to the console |
+| `EMAIL_FROM` | Verified sender name/address for Brevo |
+| `CLOUDINARY_URL` | Optional. `cloudinary://key:secret@cloud`; when set, images go to Cloudinary instead of PostgreSQL |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Platform admin created by the seed |
 
 `frontend/.env`:
@@ -155,7 +155,7 @@ npx prisma migrate deploy   # or `npx prisma migrate dev` while developing
 npm run db:seed
 ```
 
-> ⚠️ `npm run db:seed` **resets all data** and recreates the demo organizations, admin, events, page content, fields, tickets and registrations. Never run it against a database you care about.
+> `npm run db:seed` is safe by default: it seeds the demo organizations, admin, events, page content, fields, tickets and registrations only when the database has no organizations yet. Use `npm run db:seed:force` (or `SEED_RESET=1`) to wipe and reseed a database you own.
 
 ### 5. Start
 
@@ -306,7 +306,6 @@ All organizer routes require `Authorization: Bearer <token>` and scope every que
 | `GET` | `/api/auth/me` | Current organization + counts |
 | `GET` | `/api/dashboard` | Dashboard data |
 | `PATCH` | `/api/organization` | Update profile |
-| `GET` | `/api/audience` | Org-wide registrations (search/filter) |
 | `GET` | `/api/events` | Organization's events |
 | `POST` | `/api/events` | Create event + defaults |
 | `GET/PATCH/DELETE` | `/api/events/:id` | Read/update/delete |
@@ -350,7 +349,7 @@ Errors return `{ "error": "message", "fieldErrors": { ... } }` with an appropria
 
 ## 8. Deploy for free
 
-A completely free setup: **Vercel** (frontend) + **Render** free web service (API) + **Neon** free Postgres (database) + **Resend** free email (optional).
+A completely free setup: **Vercel** (frontend) + **Render** free web service (API) + **Neon** free Postgres (database) + **Brevo** free email (optional) + **Cloudinary** free image storage (optional).
 
 ### Step 1 — Database (Neon)
 
@@ -364,13 +363,13 @@ Option A — blueprint:
 
 1. Push the repository to GitHub.
 2. In Render, choose **New → Blueprint** and point it at the repo. `render.yaml` creates the free web service from `backend/`.
-3. Fill the prompted values: `DATABASE_URL`, `APP_URL` (your future Vercel URL), `FRONTEND_URL` (same), and optionally `RESEND_API_KEY`.
+3. Fill the prompted values: `DATABASE_URL`, `APP_URL` (your future Vercel URL), `FRONTEND_URL` (same), and optionally `BREVO_API_KEY` and `CLOUDINARY_URL`.
 
 Option B — manual web service:
 
 - Root directory: `backend`
 - Build command: `npm install --include=dev && npm run build`
-- Start command: `npm run start` (runs `prisma migrate deploy` first)
+- Start command: `npm run start` (runs `prisma migrate deploy` and the safe demo seed first)
 - Health check: `/api/health`
 - Plan: Free
 
@@ -381,20 +380,21 @@ DATABASE_URL=postgresql://...?sslmode=require
 SESSION_SECRET=<long random value>
 APP_URL=https://your-app.vercel.app
 FRONTEND_URL=https://your-app.vercel.app
-RESEND_API_KEY=<optional>
-EMAIL_FROM=GatherUs <onboarding@resend.dev>
+BREVO_API_KEY=<optional>
+EMAIL_FROM=GatherUs <no-reply@your-domain.com>
+CLOUDINARY_URL=<optional>
 ADMIN_EMAIL=admin@gatherus.app
 ADMIN_PASSWORD=<change this>
 ```
 
-To seed the production database, run from your machine:
+The API start command runs the safe seed automatically: on a fresh database it creates the demo organizations, events, registrations and the admin account, then starts the server. On later deploys it detects existing data and skips seeding, so real registrations are never touched. To seed manually:
 
 ```bash
 cd backend
 DATABASE_URL="<neon-url>" npm run db:seed
 ```
 
-> This destroys existing data. Run it once on a fresh database; create the admin manually afterwards if you reseed later.
+> Use `npm run db:seed:force` only when you intentionally want to wipe and reseed a database.
 
 ### Step 3 — Frontend (Vercel)
 
@@ -406,18 +406,23 @@ DATABASE_URL="<neon-url>" npm run db:seed
 
 Then update the Render `APP_URL` and `FRONTEND_URL` to the Vercel URL and redeploy the API (CORS and ticket links depend on it).
 
-### Step 4 — Email (Resend, optional)
+### Step 4 — Email (Brevo, optional)
 
-1. Create a free [Resend](https://resend.com) account and API key.
-2. Set `RESEND_API_KEY` on Render.
-3. `onboarding@resend.dev` only delivers to the Resend account owner until you verify a domain. Either verify a domain or test with the account email.
-4. Without a key, the API logs `[gatherus:email] ... <ticket link>` to the Render logs — the registration still succeeds.
+1. Create a free [Brevo](https://brevo.com) account and API key.
+2. Verify a sender email address or domain in Brevo, then set `BREVO_API_KEY` and `EMAIL_FROM` on Render.
+3. Without a key, the API logs `[gatherus:email] ... <ticket link>` to the Render logs — the registration still succeeds.
+
+### Step 5 — Images (Cloudinary, optional)
+
+1. Create a free [Cloudinary](https://cloudinary.com) account and copy its `CLOUDINARY_URL` (`cloudinary://key:secret@cloud`).
+2. Set `CLOUDINARY_URL` on Render. New uploads go to Cloudinary; existing database images keep working.
+3. Without it, images are stored in PostgreSQL. That is fine for a small deployment, but Cloudinary keeps the free Neon database from filling up.
 
 ### Free-tier notes
 
 - Render free services spin down after inactivity; the first API request may take 30–60 seconds. The UI’s loading states handle this.
 - Neon free databases scale to zero as well.
-- Resend free tier: 100 emails/day.
+- Brevo free tier: 300 emails/day.
 - Images stored in Postgres count toward database storage; client-side compression keeps them small.
 
 ---

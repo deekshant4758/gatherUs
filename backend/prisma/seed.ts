@@ -12,7 +12,17 @@ function utc(year: number, month: number, day: number, hour: number, minute = 0)
 }
 
 async function main() {
-  console.log("Resetting demo data...");
+  const force = process.argv.includes("--force") || process.env.SEED_RESET === "1";
+  const existingOrganizations = await prisma.organization.count();
+
+  if (existingOrganizations > 0 && !force) {
+    console.log(
+      `Database already contains ${existingOrganizations} organization(s). Skipping demo seed. Run with --force to reset.`,
+    );
+    return;
+  }
+
+  console.log(force ? "Resetting demo data..." : "Seeding demo data...");
   await prisma.registration.deleteMany();
   await prisma.ticketCategory.deleteMany();
   await prisma.formField.deleteMany();

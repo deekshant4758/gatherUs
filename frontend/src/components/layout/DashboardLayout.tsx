@@ -7,8 +7,6 @@ import {
   Menu,
   Plus,
   Settings2,
-  Ticket,
-  Users,
   X,
 } from "lucide-react";
 import { Brand } from "@/components/Brand";
@@ -21,7 +19,6 @@ import { Button, Spinner } from "@/components/ui";
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Home", icon: House, end: true },
   { to: "/dashboard/events", label: "Events", icon: CalendarDays, end: false },
-  { to: "/dashboard/audience", label: "Audience", icon: Users, end: false },
   { to: "/dashboard/settings", label: "Settings", icon: Settings2, end: false },
 ];
 

@@ -10,16 +10,6 @@ export function formatDate(value: string | Date): string {
   }).format(new Date(value));
 }
 
-export function formatLongDate(value: string | Date): string {
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    ...UTC,
-  }).format(new Date(value));
-}
-
 export function formatDateRange(start: string | Date, end: string | Date): string {
   const startDate = new Date(start);
   const endDate = new Date(end);

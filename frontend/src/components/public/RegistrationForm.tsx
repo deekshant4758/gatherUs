@@ -54,16 +54,14 @@ export function DynamicFields({
               <Select
                 id={id}
                 value={String(value ?? "")}
-                onChange={(event) => onChange(field.id, event.target.value)}
+                onChange={(nextValue) => onChange(field.id, nextValue)}
                 disabled={disabled}
-              >
-                <option value="">{field.placeholder || "Choose an option"}</option>
-                {options.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </Select>
+                placeholder={field.placeholder || "Choose an option"}
+                options={[
+                  { value: "", label: field.placeholder || "Choose an option" },
+                  ...options.map((option) => ({ value: option, label: option })),
+                ]}
+              />
             ) : field.type === "RADIO" ? (
               <div className="flex flex-wrap gap-2">
                 {options.map((option) => {

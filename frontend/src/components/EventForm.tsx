@@ -170,14 +170,9 @@ export function EventForm({ mode, initial }: EventFormProps) {
                   <Select
                     id="event-category"
                     value={category}
-                    onChange={(event) => setCategory(event.target.value)}
-                  >
-                    {CATEGORY_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </Select>
+                    onChange={setCategory}
+                    options={CATEGORY_OPTIONS.map((option) => ({ value: option, label: option }))}
+                  />
                 </Field>
               </div>
               <Field

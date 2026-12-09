@@ -113,27 +113,3 @@ export function EmptyState({
     </div>
   );
 }
-
-export function Stat({
-  label,
-  value,
-  hint,
-  className,
-}: {
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cn("flex flex-col gap-1", className)}>
-      <span className="text-2xl font-semibold tracking-tight sm:text-3xl">{value}</span>
-      <span className="text-sm font-medium">{label}</span>
-      {hint ? <span className="text-sm text-muted-foreground">{hint}</span> : null}
-    </div>
-  );
-}
-
-export function Separator({ className }: { className?: string }) {
-  return <div className={cn("h-px w-full bg-border", className)} />;
-}

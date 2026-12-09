@@ -4,7 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
-  ChevronDown,
   Eye,
   EyeOff,
   ExternalLink,
@@ -39,6 +38,7 @@ import {
   Field,
   Input,
   LoadingBlock,
+  Select,
   Textarea,
   buttonClass,
 } from "@/components/ui";
@@ -629,20 +629,14 @@ export default function PageBuilder() {
                 {availableTypes.length > 0 ? (
                   <div className="mt-3 border-t border-border pt-3">
                     <div className="flex items-center gap-1">
-                      <div className="relative flex-1">
-                        <select
+                      <div className="min-w-0 flex-1">
+                        <Select
                           aria-label="Section to add"
                           value={addType}
-                          onChange={(changeEvent) => setAddType(changeEvent.target.value as ContentSectionType)}
-                          className="h-8 w-full appearance-none rounded-md border border-input bg-background pl-2 pr-6 text-[11px]"
-                        >
-                          {availableTypes.map((type) => (
-                            <option key={type} value={type}>
-                              {SECTION_LABELS[type]}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
+                          onChange={(nextType) => setAddType(nextType as ContentSectionType)}
+                          className="h-8 text-[11px]"
+                          options={availableTypes.map((type) => ({ value: type, label: SECTION_LABELS[type] }))}
+                        />
                       </div>
                       <Button size="sm" variant="outline" className="h-8 px-2" onClick={addSection} aria-label="Add section">
                         <Plus className="size-3.5" />

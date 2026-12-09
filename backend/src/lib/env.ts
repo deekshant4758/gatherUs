@@ -22,7 +22,8 @@ export const env = {
     process.env.SESSION_SECRET ?? "gatherus-local-development-secret-please-change-123456",
   appUrl,
   frontendOrigins: [...origins],
-  resendApiKey: process.env.RESEND_API_KEY?.trim() ?? "",
-  emailFrom: process.env.EMAIL_FROM?.trim() || "GatherUs <onboarding@resend.dev>",
+  brevoApiKey: process.env.BREVO_API_KEY?.trim() ?? "",
+  emailFrom: process.env.EMAIL_FROM?.trim() || "GatherUs <no-reply@gatherus.app>",
+  cloudinaryUrl: process.env.CLOUDINARY_URL?.trim() ?? "",
   isProduction: process.env.NODE_ENV === "production",
 };

@@ -11,11 +11,12 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "prisma generate && tsc -p tsconfig.json",
-    "start": "prisma migrate deploy && node dist/index.js",
+    "start": "prisma migrate deploy && tsx prisma/seed.ts && node dist/index.js",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "prisma db seed",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed:force": "tsx prisma/seed.ts --force",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate"
   },
@@ -29,6 +30,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
+    "gatherus": "file:..",
     "helmet": "^8.0.0",
     "jose": "^6.1.0",
     "multer": "^1.4.5-lts.1",

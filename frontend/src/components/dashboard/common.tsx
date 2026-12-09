@@ -7,41 +7,17 @@ import {
   Copy,
   ExternalLink,
   LayoutTemplate,
-  MapPin,
   Ticket,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDateRange, formatTimeRange } from "@/lib/format";
 import { publicEventPath } from "@/lib/format";
-import type { EventDetail, EventStatus, EventSummary } from "@/lib/types";
+import type { EventDetail, EventStatus } from "@/lib/types";
 import { Badge, Button, buttonClass } from "@/components/ui";
 
 export function PageContainer({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("mx-auto w-full max-w-7xl px-5 py-8 md:px-8 lg:py-10", className)}>{children}</div>;
-}
-
-export function PageHeader({
-  eyebrow,
-  title,
-  description,
-  actions,
-}: {
-  eyebrow?: ReactNode;
-  title: ReactNode;
-  description?: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col justify-between gap-5 border-b border-border pb-6 sm:flex-row sm:items-end">
-      <div className="min-w-0">
-        {eyebrow ? <div className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{eyebrow}</div> : null}
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        {description ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
-      </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
-    </div>
-  );
 }
 
 export function eventStatusBadge(event: { status: EventStatus; takenDown?: boolean; registrationOpen?: boolean }) {
@@ -56,14 +32,6 @@ export function eventStatusBadge(event: { status: EventStatus; takenDown?: boole
   }
   if (event.status === "CANCELLED") return <Badge variant="outline">Cancelled</Badge>;
   return <Badge variant="secondary">Draft</Badge>;
-}
-
-export function StatusBadge(props: { status: EventStatus; takenDown?: boolean }) {
-  return eventStatusBadge(props);
-}
-
-export function RegistrationBadge({ open }: { open: boolean }) {
-  return <Badge variant={open ? "success" : "outline"}>{open ? "Registration open" : "Registration closed"}</Badge>;
 }
 
 const EVENT_TABS = [
@@ -165,15 +133,6 @@ export function CopyLinkButton({ slug, className }: { slug: string; className?: 
       {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
       {copied ? "Copied" : "Copy link"}
     </Button>
-  );
-}
-
-export function EventMeta({ event }: { event: Pick<EventSummary, "venue" | "format"> }) {
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <MapPin className="size-3.5 shrink-0" />
-      <span className="truncate">{event.format === "ONLINE" ? "Online event" : event.venue || "Venue to be announced"}</span>
-    </span>
   );
 }
 

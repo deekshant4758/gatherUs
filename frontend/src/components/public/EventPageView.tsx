@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -10,6 +10,7 @@ import {
   Phone,
   PlayCircle,
   Ticket as TicketIcon,
+  X,
 } from "lucide-react";
 import type { PageSection, PublicEvent, RegistrationState } from "@/lib/types";
 import { assetUrl } from "@/lib/api";
@@ -324,6 +325,73 @@ function ClosedRegistration({ event, registration }: { event: PublicEvent; regis
   );
 }
 
+function RegistrationDialog({
+  event,
+  registration,
+  preview,
+  onClose,
+}: {
+  event: PublicEvent;
+  registration: RegistrationState;
+  preview: boolean;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-6"
+      onMouseDown={(mouseEvent) => {
+        if (mouseEvent.target === mouseEvent.currentTarget) onClose();
+      }}
+      role="presentation"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="register-dialog-title"
+        className="animate-fade-in flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:rounded-2xl"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Registration</p>
+            <h2 id="register-dialog-title" className="mt-1 text-xl font-semibold tracking-tight">
+              Reserve your seat
+            </h2>
+            <p className="mt-1 truncate text-xs text-muted-foreground">
+              {event.name} · {formatDateRange(event.startsAt, event.endsAt)}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close registration"
+            onClick={onClose}
+            className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
+          <RegistrationForm event={event} registration={registration} preview={preview} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function EventPageView({
   event,
   registration,
@@ -333,6 +401,7 @@ export function EventPageView({
   registration: RegistrationState;
   preview?: boolean;
 }) {
+  const [registerOpen, setRegisterOpen] = useState(false);
   const theme = event.theme;
   const hero = event.sections.find((section) => section.type === "HERO" && section.isVisible);
   const heroContent = hero?.content ?? {};
@@ -385,14 +454,19 @@ export function EventPageView({
             ))}
           </nav>
 
-          <a
-            href="#register"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
-            style={{ backgroundColor: theme.primary }}
-          >
-            {registration.open ? "Register free" : "Event details"}
-            <ArrowUpRight className="size-3.5" />
-          </a>
+          {registration.open || preview ? (
+            <button
+              type="button"
+              onClick={() => setRegisterOpen(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+              style={{ backgroundColor: theme.primary }}
+            >
+              Register free
+              <ArrowUpRight className="size-3.5" />
+            </button>
+          ) : (
+            <span className="text-sm font-medium opacity-60">Registration closed</span>
+          )}
         </div>
       </header>
 
@@ -426,13 +500,24 @@ export function EventPageView({
                     </span>
                   </div>
                   <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <a
-                      href="#register"
-                      className="inline-flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
-                    >
-                      {registration.open ? "Reserve your free seat" : "View registration details"}
-                      <ArrowUpRight className="size-4" />
-                    </a>
+                    {registration.open || preview ? (
+                      <button
+                        type="button"
+                        onClick={() => setRegisterOpen(true)}
+                        className="inline-flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+                      >
+                        Reserve your free seat
+                        <ArrowUpRight className="size-4" />
+                      </button>
+                    ) : (
+                      <a
+                        href="#register"
+                        className="inline-flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+                      >
+                        Registration details
+                        <ArrowUpRight className="size-4" />
+                      </a>
+                    )}
                     <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white/85 backdrop-blur">
                       {registration.open
                         ? `Free entry · ${registration.remaining} spots left`
@@ -483,14 +568,26 @@ export function EventPageView({
                   </span>
                 </div>
                 <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <a
-                    href="#register"
-                    className="inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: theme.primary }}
-                  >
-                    {registration.open ? "Reserve your free seat" : "View registration details"}
-                    <ArrowUpRight className="size-4" />
-                  </a>
+                  {registration.open || preview ? (
+                    <button
+                      type="button"
+                      onClick={() => setRegisterOpen(true)}
+                      className="inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                      style={{ backgroundColor: theme.primary }}
+                    >
+                      Reserve your free seat
+                      <ArrowUpRight className="size-4" />
+                    </button>
+                  ) : (
+                    <a
+                      href="#register"
+                      className="inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                      style={{ backgroundColor: theme.primary }}
+                    >
+                      Registration details
+                      <ArrowUpRight className="size-4" />
+                    </a>
+                  )}
                   <span
                     className="rounded-full border px-3 py-1.5 text-xs font-medium"
                     style={{
@@ -525,52 +622,51 @@ export function EventPageView({
         ))}
 
         {registration.open || preview ? (
-          <section id="register" className="scroll-mt-20 border-b border-black/[0.07]" style={{ backgroundColor: tint(theme.accent, 22) }}>
-            <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:px-8 md:py-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
-              <div className="lg:pt-2">
+          <section
+            id="register"
+            className="scroll-mt-20 border-b border-black/[0.07]"
+            style={{ backgroundColor: tint(theme.accent, 22) }}
+          >
+            <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-7 px-5 py-14 md:flex-row md:items-center md:px-8 md:py-16">
+              <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] opacity-55">Registration</p>
                 <h2 className="event-heading mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
                   Reserve your seat.
                 </h2>
-                <p className="mt-4 max-w-md text-base leading-relaxed opacity-70">
-                  Registration is free. Choose a pass, tell the organizer a little about yourself and
-                  we’ll send everything you need.
+                <p className="mt-3 max-w-xl text-base leading-relaxed opacity-70">
+                  Free entry. Choose a pass, tell the organizer a little about yourself and we’ll send
+                  everything you need.
                 </p>
-                <div className="mt-7 space-y-3 border-t border-black/10 pt-5 text-sm">
-                  <p className="flex items-start gap-2.5">
-                    <CalendarDays className="mt-0.5 size-4 shrink-0 opacity-50" />
-                    <span>
-                      {formatDateRange(event.startsAt, event.endsAt)}
-                      <br />
-                      <span className="opacity-60">{formatTimeRange(event.startsAt, event.endsAt)} UTC</span>
-                    </span>
-                  </p>
-                  <p className="flex items-start gap-2.5">
+                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm opacity-75">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays className="size-4 opacity-60" />
+                    {formatDateRange(event.startsAt, event.endsAt)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
                     {event.format === "ONLINE" ? (
-                      <Globe2 className="mt-0.5 size-4 shrink-0 opacity-50" />
+                      <Globe2 className="size-4 opacity-60" />
                     ) : (
-                      <MapPin className="mt-0.5 size-4 shrink-0 opacity-50" />
+                      <MapPin className="size-4 opacity-60" />
                     )}
-                    <span>{event.format === "ONLINE" ? "Online event" : event.venue || "Venue to be announced"}</span>
-                  </p>
-                  <p className="flex items-start gap-2.5">
-                    <TicketIcon className="mt-0.5 size-4 shrink-0 opacity-50" />
-                    <span>
-                      {registration.remaining > 0
-                        ? `${registration.remaining} of ${registration.capacity} seats remaining`
-                        : "All seats are taken"}
-                    </span>
-                  </p>
+                    {event.format === "ONLINE" ? "Online event" : event.venue || "Venue to be announced"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <TicketIcon className="size-4 opacity-60" />
+                    {registration.remaining > 0
+                      ? `${registration.remaining} of ${registration.capacity} seats remaining`
+                      : "All seats are taken"}
+                  </span>
                 </div>
-                {event.org.description ? (
-                  <p className="mt-6 border-t border-black/10 pt-5 text-xs leading-relaxed opacity-55">
-                    Presented by {event.org.name}. {event.org.description}
-                  </p>
-                ) : null}
               </div>
-              <div className="rounded-2xl border border-black/[0.08] bg-card p-5 shadow-sm sm:p-7">
-                <RegistrationForm event={event} registration={registration} preview={preview} />
-              </div>
+              <button
+                type="button"
+                onClick={() => setRegisterOpen(true)}
+                className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg px-5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+                style={{ backgroundColor: theme.primary }}
+              >
+                {preview ? "Preview registration" : "Reserve your free seat"}
+                <ArrowUpRight className="size-4" />
+              </button>
             </div>
           </section>
         ) : (
@@ -597,6 +693,15 @@ export function EventPageView({
           </div>
         </div>
       </footer>
+
+      {registerOpen ? (
+        <RegistrationDialog
+          event={event}
+          registration={registration}
+          preview={preview}
+          onClose={() => setRegisterOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

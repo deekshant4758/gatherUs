@@ -54,27 +54,30 @@ export async function sendRegistrationEmail(data: ConfirmationEmail): Promise<bo
   </body>
 </html>`;
 
-  if (!env.resendApiKey) {
-    console.info(`[gatherus:email] RESEND_API_KEY not set. Confirmation for ${data.to}: ${ticketUrl}`);
+  if (!env.brevoApiKey) {
+    console.info(`[gatherus:email] BREVO_API_KEY not set. Confirmation for ${data.to}: ${ticketUrl}`);
     return false;
   }
 
+  const sender = parseSender(env.emailFrom);
+
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.resendApiKey}`,
+        "api-key": env.brevoApiKey,
+        Accept: "application/json",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: env.emailFrom,
-        to: [data.to],
+        sender,
+        to: [{ email: data.to }],
         subject,
-        html,
+        htmlContent: html,
       }),
     });
     if (!response.ok) {
-      console.error(`[gatherus:email] Resend responded ${response.status}: ${await response.text()}`);
+      console.error(`[gatherus:email] Brevo responded ${response.status}: ${await response.text()}`);
       return false;
     }
     return true;
@@ -82,4 +85,12 @@ export async function sendRegistrationEmail(data: ConfirmationEmail): Promise<bo
     console.error("[gatherus:email] Failed to send confirmation email:", error);
     return false;
   }
+}
+
+function parseSender(value: string): { name: string; email: string } {
+  const match = value.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  if (match) {
+    return { name: match[1] || "GatherUs", email: match[2].trim() };
+  }
+  return { name: "GatherUs", email: value.trim() };
 }

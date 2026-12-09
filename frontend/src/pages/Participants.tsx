@@ -359,16 +359,13 @@ export default function Participants() {
               <Select
                 aria-label="Filter by ticket category"
                 value={ticketId}
-                onChange={(changeEvent) => setTicketId(changeEvent.target.value)}
+                onChange={setTicketId}
                 className="min-w-40"
-              >
-                <option value="">All ticket categories</option>
-                {data?.tickets.map((ticket) => (
-                  <option key={ticket.id} value={ticket.id}>
-                    {ticket.name}
-                  </option>
-                ))}
-              </Select>
+                options={[
+                  { value: "", label: "All ticket categories" },
+                  ...(data?.tickets ?? []).map((ticket) => ({ value: ticket.id, label: ticket.name })),
+                ]}
+              />
               <Input
                 aria-label="Registered from"
                 type="date"

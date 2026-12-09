@@ -87,43 +87,4 @@ router.get(
   }),
 );
 
-router.get(
-  "/audience",
-  asyncHandler(async (req, res) => {
-    const organization = req.organization!;
-    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
-    const eventId = typeof req.query.eventId === "string" ? req.query.eventId : "";
-
-    const registrations = await prisma.registration.findMany({
-      where: {
-        event: { orgId: organization.id },
-        ...(eventId ? { eventId } : {}),
-        ...(q
-          ? {
-              OR: [
-                { name: { contains: q, mode: "insensitive" as const } },
-                { email: { contains: q, mode: "insensitive" as const } },
-                { phone: { contains: q, mode: "insensitive" as const } },
-              ],
-            }
-          : {}),
-      },
-      include: {
-        event: { select: { id: true, name: true, slug: true, startsAt: true } },
-        ticket: { select: { name: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 200,
-    });
-
-    const events = await prisma.event.findMany({
-      where: { orgId: organization.id },
-      select: { id: true, name: true },
-      orderBy: { startsAt: "desc" },
-    });
-
-    res.json({ registrations, events });
-  }),
-);
-
 export default router;

@@ -359,15 +359,10 @@ export default function FormBuilder() {
                   <Select
                     aria-label="New field type"
                     value={addType}
-                    onChange={(changeEvent) => setAddType(changeEvent.target.value as FieldType)}
+                    onChange={(nextType) => setAddType(nextType as FieldType)}
                     className="h-8 text-[11px]"
-                  >
-                    {FIELD_TYPES.map((type) => (
-                      <option key={type.value} value={type.value}>
-                        {type.label}
-                      </option>
-                    ))}
-                  </Select>
+                    options={FIELD_TYPES}
+                  />
                   <Button
                     size="sm"
                     variant="outline"
@@ -450,23 +445,18 @@ export default function FormBuilder() {
                         id="field-type"
                         value={selected.type}
                         disabled={Boolean(selected.systemKey)}
-                        onChange={(changeEvent) =>
+                        options={FIELD_TYPES}
+                        onChange={(nextType) =>
                           updateField({
-                            type: changeEvent.target.value as FieldType,
-                            options: ["DROPDOWN", "RADIO", "CHECKBOX"].includes(changeEvent.target.value)
+                            type: nextType as FieldType,
+                            options: ["DROPDOWN", "RADIO", "CHECKBOX"].includes(nextType)
                               ? selected.options?.length
                                 ? selected.options
                                 : ["Option 1", "Option 2"]
                               : [],
                           })
                         }
-                      >
-                        {FIELD_TYPES.map((type) => (
-                          <option key={type.value} value={type.value}>
-                            {type.label}
-                          </option>
-                        ))}
-                      </Select>
+                      />
                     </Field>
 
                     <Switch

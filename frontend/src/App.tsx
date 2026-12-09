@@ -12,7 +12,6 @@ import PageBuilder from "@/pages/PageBuilder";
 import FormBuilder from "@/pages/FormBuilder";
 import Tickets from "@/pages/Tickets";
 import Participants from "@/pages/Participants";
-import Audience from "@/pages/Audience";
 import Settings from "@/pages/Settings";
 import PreviewEvent from "@/pages/PreviewEvent";
 import PublicEvent from "@/pages/PublicEvent";
@@ -57,7 +56,6 @@ export default function App() {
           <Route path="events/:id/tickets" element={<Tickets />} />
           <Route path="events/:id/participants" element={<Participants />} />
           <Route path="events/:id/preview" element={<PreviewEvent />} />
-          <Route path="audience" element={<Audience />} />
           <Route path="settings" element={<Settings />} />
         </Route>
 
