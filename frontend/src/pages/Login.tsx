@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -28,12 +28,6 @@ export default function Login() {
     } finally {
       setSubmitting(false);
     }
-  }
-
-  function useDemo() {
-    setEmail("hello@northstarlabs.co");
-    setPassword("Password123!");
-    setError("");
   }
 
   return (
@@ -95,24 +89,6 @@ export default function Login() {
           {!submitting ? <ArrowRight className="size-4" /> : null}
         </Button>
       </form>
-
-      <div className="mt-6 rounded-xl border border-border bg-muted/40 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <Sparkles className="mt-0.5 size-4 text-primary" />
-            <div>
-              <p className="text-sm font-medium">Reviewing the assignment?</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Use the seeded demo organizer. The password is{" "}
-                <code className="rounded bg-card px-1 py-0.5 text-[11px]">Password123!</code>.
-              </p>
-            </div>
-          </div>
-        </div>
-        <Button variant="outline" size="sm" className="mt-3" onClick={useDemo}>
-          Use demo account
-        </Button>
-      </div>
 
       <div className="mt-8 flex items-center justify-between gap-4 text-sm">
         <span className="text-muted-foreground">
