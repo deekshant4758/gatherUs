@@ -59,6 +59,13 @@ export async function sendRegistrationEmail(data: ConfirmationEmail): Promise<bo
     return false;
   }
 
+  if (/resend\.dev/i.test(env.emailFrom)) {
+    console.error(
+      `[gatherus:email] EMAIL_FROM is the old default sender ("${env.emailFrom}"). Set it to an address verified in Brevo → Senders & IPs.`,
+    );
+    return false;
+  }
+
   const sender = parseSender(env.emailFrom);
 
   try {
@@ -80,6 +87,7 @@ export async function sendRegistrationEmail(data: ConfirmationEmail): Promise<bo
       console.error(`[gatherus:email] Brevo responded ${response.status}: ${await response.text()}`);
       return false;
     }
+    console.info(`[gatherus:email] Sent confirmation for ${data.code} to ${data.to}.`);
     return true;
   } catch (error) {
     console.error("[gatherus:email] Failed to send confirmation email:", error);
